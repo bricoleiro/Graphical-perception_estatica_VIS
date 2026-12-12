@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AF1 - Cleveland e McGill (1984): trocar a tarefa, não os dados</title>
+<style>
+  body { margin:0; background:#fbfaf7; color:#1f2933; font-family:"Helvetica Neue", Helvetica, Arial, sans-serif; }
+  main { max-width:1000px; margin:0 auto; padding:24px 20px 32px; }
+  svg { width:100%; height:auto; display:block; }
+  text { font-family:"Helvetica Neue", Helvetica, Arial, sans-serif; }
+</style>
+</head>
+<body>
+<main>
+  <svg id="figura" viewBox="0 0 960 716" role="img"
+       aria-label="Quatro gráficos correntes e os substitutos que Cleveland e McGill propõem, colocados no degrau da ordem de exatidão que cada um exige. O circular, as barras divididas e a diferença entre curvas sobem do terceiro para o primeiro degrau; o mapa sombreado sobe do sexto para o segundo."></svg>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script>
+// ---------- 1. Dados: a ordem (p. 536) e as quatro trocas propostas (pp. 545-550) ----------
+const degraus = [
+  { n: 1, nome: ["Posição numa", "escala comum"] },
+  { n: 2, nome: ["Posição em escalas", "não alinhadas"] },
+  { n: 3, nome: ["Comprimento,", "direção, ângulo"] },
+  { n: 4, nome: ["Área"] },
+  { n: 5, nome: ["Volume, curvatura"] },
+  { n: 6, nome: ["Sombreado,", "saturação de cor"] }
+];
+
+// antes/depois = degrau da tarefa que cada gráfico pede; testada = a troca de tarefa passou por experiência no artigo
+const trocas = [
+  { antes: "Gráfico circular",        depois: "gráfico de pontos",       de: 3, para: 1, testada: true,  a: "circular",  d: "pontos" },
+  { antes: "Barras divididas",        depois: "pontos agrupados",        de: 3, para: 1, testada: true,  a: "divididas", d: "agrupados" },
+  { antes: "Distância entre curvas",  depois: "curva da diferença",      de: 3, para: 1, testada: false, a: "curvas",    d: "diferenca" },
+  { antes: "Mapa sombreado",          depois: "retângulos com moldura",  de: 6, para: 2, testada: false, a: "mapa",      d: "molduras" }
+];
+
+const tinta = "#1f2933", suave = "#5b6770", linha = "#d5dae0", verde = "#2a7f62";
+const cinzas = ["#5f6a75", "#8a94a0", "#b3bac2", "#cdd2d8", "#e2e5e8"];
+const verdes = ["#1d5c47", "#2a7f62", "#8fc4b0"];
+
+// dados ilustrativos, os mesmos no "antes" e no "depois" de cada troca
+const partes  = [30, 26, 19, 15, 10];
+const grupos  = [[9, 7, 5], [6, 8, 7], [10, 5, 4]];
+const regioes = [[0.2, 0.5, 0.8, 0.35], [0.6, 0.3, 0.9, 0.45], [0.15, 0.7, 0.55, 0.25]];
+const ts = d3.range(0, 1.0001, 0.04);
+const fosso = t => 8 + 10 * Math.exp(-Math.pow((t - 0.35) / 0.12, 2));   // a distância entre as duas curvas
+
+// ---------- 2. Geometria ----------
+const svg = d3.select("#figura");
+const y0 = 176, alt = 74;
+const yDeg = n => y0 + (n - 1) * alt + alt / 2;
+const xCol = i => 345 + i * 168;
+
+svg.append("defs").append("marker").attr("id", "seta").attr("viewBox", "0 0 10 10").attr("refX", 8).attr("refY", 5)
+  .attr("markerWidth", 7).attr("markerHeight", 7).attr("orient", "auto-start-reverse")
+  .append("path").attr("d", "M0 0L10 5L0 10z").attr("fill", tinta);
+
+// ---------- 3. Título ----------
+svg.append("text").attr("x", 24).attr("y", 40).attr("font-size", 26).attr("font-weight", 700).attr("fill", tinta)
+  .text("Trocar a tarefa, não os dados");
+svg.append("text").attr("x", 24).attr("y", 68).attr("font-size", 15).attr("fill", suave)
+  .text("Cleveland e McGill (1984) propõem substituir quatro gráficos correntes por outros que mostram os mesmos");
+svg.append("text").attr("x", 24).attr("y", 89).attr("font-size", 15).attr("fill", suave)
+  .text("dados e pedem ao olho uma tarefa mais alta na ordem de exatidão. Só duas das trocas foram testadas.");
+
+// ---------- 4. Os seis degraus ----------
+const gD = svg.append("g").selectAll("g").data(degraus).join("g");
+gD.append("rect").attr("x", 20).attr("width", 920).attr("y", d => y0 + (d.n - 1) * alt + 2).attr("height", alt - 4)
+  .attr("rx", 6).attr("fill", d => d.n % 2 ? "#f1efe9" : "#fbfaf7").attr("stroke", linha);
+gD.append("text").attr("x", 48).attr("y", d => yDeg(d.n) + 7).attr("text-anchor", "middle")
+  .attr("font-size", 20).attr("font-weight", 700).attr("fill", "#8a94a0").text(d => d.n + ".º");
+gD.append("text").attr("font-size", 13.5).attr("fill", tinta)
+  .attr("y", d => yDeg(d.n) - (d.nome.length - 1) * 8 + 5)
+  .selectAll("tspan").data(d => d.nome).join("tspan").attr("x", 80).attr("dy", (s, i) => i ? 16 : 0).text(s => s);
+
+svg.append("text").attr("x", 24).attr("y", y0 - 12).attr("font-size", 12).attr("font-weight", 700)
+  .attr("fill", suave).attr("letter-spacing", ".05em").text("ORDEM DE EXATIDÃO");
+svg.append("text").attr("x", 24).attr("y", y0 + 6 * alt + 18).attr("font-size", 11.5).attr("fill", suave).text("↑ mais exato");
+
+// ---------- 5. Cabeçalho de cada troca ----------
+const cab = svg.append("g").selectAll("g").data(trocas).join("g").attr("transform", (d, i) => `translate(${xCol(i)},0)`);
+cab.append("text").attr("y", 134).attr("text-anchor", "middle").attr("font-size", 13).attr("font-weight", 700).attr("fill", suave).text(d => d.antes);
+cab.append("text").attr("y", 152).attr("text-anchor", "middle").attr("font-size", 13).attr("font-weight", 700).attr("fill", verde).text(d => "→ " + d.depois);
+
+// ---------- 6. Pequenos gráficos esquemáticos (caixa de 120 x 52, centrada na origem) ----------
+const desenhos = {
+  circular: g => {
+    const arco = d3.arc().innerRadius(0).outerRadius(26);
+    g.selectAll("path").data(d3.pie().sort(null)(partes)).join("path").attr("d", arco)
+      .attr("fill", (d, i) => cinzas[i]).attr("stroke", "#fff").attr("stroke-width", 1.2);
+  },
+  pontos: g => {
+    const xs = d3.scaleLinear().domain([0, 32]).range([-48, 50]);
+    g.append("line").attr("x1", -48).attr("x2", -48).attr("y1", -27).attr("y2", 27).attr("stroke", suave);
+    partes.forEach((v, i) => {
+      const yy = -22 + i * 11;
+      g.append("line").attr("x1", -48).attr("x2", xs(v)).attr("y1", yy).attr("y2", yy).attr("stroke", "#b3bac2").attr("stroke-dasharray", "1 3");
+      g.append("circle").attr("cx", xs(v)).attr("cy", yy).attr("r", 3.8).attr("fill", verde);
+    });
+  },
+  divididas: g => {
+    const k = 48 / 21;
+    grupos.forEach((v, i) => {
+      let yy = 24;
+      v.forEach((s, j) => {
+        yy -= s * k;
+        g.append("rect").attr("x", -38 + i * 27).attr("y", yy).attr("width", 22).attr("height", s * k)
+          .attr("fill", cinzas[j * 2]).attr("stroke", "#fff").attr("stroke-width", 1.2);
+      });
+    });
+    g.append("line").attr("x1", -44).attr("x2", 44).attr("y1", 24).attr("y2", 24).attr("stroke", suave);
+  },
+  agrupados: g => {
+    const xs = d3.scaleLinear().domain([0, 11]).range([-48, 50]);
+    g.append("line").attr("x1", -48).attr("x2", -48).attr("y1", -27).attr("y2", 27).attr("stroke", suave);
+    grupos.forEach((v, i) => {
+      const yy = -17 + i * 17;
+      g.append("line").attr("x1", -48).attr("x2", 50).attr("y1", yy).attr("y2", yy).attr("stroke", "#b3bac2").attr("stroke-dasharray", "1 3");
+      v.forEach((s, j) => g.append("circle").attr("cx", xs(s)).attr("cy", yy).attr("r", 3.8)
+        .attr("fill", verdes[j]).attr("stroke", "#fff").attr("stroke-width", 1));
+    });
+  },
+  curvas: g => {
+    const xs = d3.scaleLinear().domain([0, 1]).range([-54, 54]);
+    const baixo = t => 22 - 38 * Math.pow(t, 1.5);
+    const traco = f => d3.line().x(t => xs(t)).y(f).curve(d3.curveBasis)(ts);
+    g.append("path").attr("d", traco(baixo)).attr("fill", "none").attr("stroke", cinzas[0]).attr("stroke-width", 2);
+    g.append("path").attr("d", traco(t => baixo(t) - fosso(t))).attr("fill", "none").attr("stroke", cinzas[1]).attr("stroke-width", 2);
+  },
+  diferenca: g => {
+    const xs = d3.scaleLinear().domain([0, 1]).range([-54, 54]);
+    g.append("line").attr("x1", -54).attr("x2", 54).attr("y1", 23).attr("y2", 23).attr("stroke", suave);
+    g.append("path").attr("d", d3.line().x(t => xs(t)).y(t => 23 - fosso(t) * 2.3).curve(d3.curveBasis)(ts))
+      .attr("fill", "none").attr("stroke", verde).attr("stroke-width", 2.4);
+  },
+  mapa: g => {
+    const tom = d3.interpolateRgb("#e6e9ec", "#4b5560");
+    regioes.forEach((r, i) => r.forEach((v, j) =>
+      g.append("rect").attr("x", -51 + j * 26).attr("y", -24.5 + i * 17).attr("width", 24).attr("height", 15).attr("fill", tom(v))));
+  },
+  molduras: g => {
+    regioes.forEach((r, i) => r.forEach((v, j) => {
+      const cx = -51 + j * 26, cy = -24.5 + i * 17;
+      g.append("rect").attr("x", cx).attr("y", cy).attr("width", 24).attr("height", 15).attr("fill", "none").attr("stroke", "#cdd2d8");
+      g.append("rect").attr("x", cx + 8.5).attr("y", cy + 13 - 11 * v).attr("width", 7).attr("height", 11 * v).attr("fill", verde);
+      g.append("rect").attr("x", cx + 8.5).attr("y", cy + 2).attr("width", 7).attr("height", 11).attr("fill", "none").attr("stroke", verde).attr("stroke-width", 1);
+    }));
+  }
+};
+
+// ---------- 7. Cada troca: o gráfico corrente no seu degrau, a seta, o substituto no seu degrau ----------
+trocas.forEach((t, i) => {
+  const g = svg.append("g").attr("transform", `translate(${xCol(i)},0)`);
+  desenhos[t.a](g.append("g").attr("transform", `translate(0,${yDeg(t.de)})`));
+  desenhos[t.d](g.append("g").attr("transform", `translate(0,${yDeg(t.para)})`));
+  g.append("line").attr("x1", 0).attr("x2", 0).attr("y1", yDeg(t.de) - 32).attr("y2", yDeg(t.para) + 33)
+    .attr("stroke", tinta).attr("stroke-width", 1.8).attr("stroke-dasharray", t.testada ? null : "5 4").attr("marker-end", "url(#seta)");
+  const ym = (yDeg(t.de) + yDeg(t.para)) / 2, lado = i === 3 ? -1 : 1;
+  const rot = g.append("text").attr("text-anchor", lado > 0 ? "start" : "end").attr("font-size", 12);
+  rot.append("tspan").attr("x", 11 * lado).attr("y", ym - 2).attr("font-weight", 700).attr("fill", tinta)
+    .text("sobe " + (t.de - t.para) + " degraus");
+  rot.append("tspan").attr("x", 11 * lado).attr("y", ym + 13).attr("fill", suave)
+    .text(t.testada ? "troca testada" : "sem experiência");
+});
+
+// ---------- 8. Legenda e fonte ----------
+const leg = svg.append("g").attr("transform", "translate(238,652)");
+leg.append("rect").attr("y", -9).attr("width", 12).attr("height", 12).attr("fill", cinzas[1]);
+leg.append("text").attr("x", 18).attr("y", 1).attr("font-size", 12).attr("fill", tinta).text("gráfico corrente");
+leg.append("rect").attr("x", 130).attr("y", -9).attr("width", 12).attr("height", 12).attr("fill", verde);
+leg.append("text").attr("x", 148).attr("y", 1).attr("font-size", 12).attr("fill", tinta).text("substituto proposto");
+leg.append("line").attr("x1", 282).attr("x2", 312).attr("y1", -3).attr("y2", -3).attr("stroke", tinta).attr("stroke-width", 1.8);
+leg.append("text").attr("x", 318).attr("y", 1).attr("font-size", 12).attr("fill", tinta).text("troca testada no artigo");
+leg.append("line").attr("x1", 470).attr("x2", 500).attr("y1", -3).attr("y2", -3).attr("stroke", tinta).attr("stroke-width", 1.8).attr("stroke-dasharray", "5 4");
+leg.append("text").attr("x", 506).attr("y", 1).attr("font-size", 12).attr("fill", tinta).text("proposta sem experiência");
+
+const rodape = [
+  "Fonte: Cleveland, W. S., & McGill, R. (1984). Graphical perception: Theory, experimentation, and application to the development",
+  "of graphical methods. Journal of the American Statistical Association, 79(387), 531-554."
+];
+svg.append("text").attr("font-size", 11).attr("fill", suave).selectAll("tspan").data(rodape).join("tspan")
+  .attr("x", 24).attr("y", (d, i) => 684 + i * 15).text(d => d);
+</script>
+</body>
+</html>
